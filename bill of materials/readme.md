@@ -13,3 +13,4 @@
 |8|18650 batterij| voeding|nieuw|5.95|2|11.90|
 |9|400P breadbord|aansluiting|nieuw|3.43|2|6.86|
 |10|beugel motor|beugel|nieuw|0.38|2|0.76|
+|11|jumer wires|bedrading|recup|0|20|0|
