@@ -24,4 +24,4 @@ Er moet worden gekalibreerd omdat er een verschil is tussen de verschillende sen
 de robot rijdt stabiel met volgende parameters: power = 130, kp = 40, diff = 3  
 
 ### start/stop button
-uitleg locatie + werking start/stop button
+Wanneer je op de knop drukt zal hij starten dus beginnen kalibreren en als je nog eens op de knop drukt zal hij stoppen.
