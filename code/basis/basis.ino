@@ -31,9 +31,79 @@
 */
 
 #include <EEPROM.h>
-#include "SerialCommand.h"
 
 #define SerialPort Serial
+
+// ---------- SerialCommand: eenvoudige commando-parser ----------
+// Leest tekst tot einde regel, splitst op spaties en roept de juiste functie op.
+// Voorbeeld "set cycle 5000": functie van "set" wordt opgeroepen,
+// sCmd.next() geeft "cycle", nog eens sCmd.next() geeft "5000".
+#define SERIALCOMMAND_BUFFER    32   // max lengte van 1 commando-regel
+#define SERIALCOMMAND_MAXLENGTH 8    // max lengte van een commandonaam
+#define SERIALCOMMAND_MAXCMDS   10   // max aantal commando's
+
+class SerialCommand {
+  public:
+    SerialCommand(Stream &p) : port(p), commandCount(0), defaultHandler(NULL), bufPos(0), last(NULL) {
+      buffer[0] = '\0';
+    }
+
+    void addCommand(const char *command, void (*function)()) {
+      if (commandCount >= SERIALCOMMAND_MAXCMDS) return;
+      strncpy(commandList[commandCount].command, command, SERIALCOMMAND_MAXLENGTH);
+      commandList[commandCount].command[SERIALCOMMAND_MAXLENGTH] = '\0';
+      commandList[commandCount].function = function;
+      commandCount++;
+    }
+
+    void setDefaultHandler(void (*function)(const char *)) {
+      defaultHandler = function;
+    }
+
+    void readSerial() {  // in loop() oproepen
+      while (port.available() > 0) {
+        char c = port.read();
+        if (c == '\n' || c == '\r') {  // einde regel (CR, LF of CR+LF)
+          if (bufPos > 0) processBuffer();
+          buffer[0] = '\0';
+          bufPos = 0;
+        } else if (bufPos < SERIALCOMMAND_BUFFER) {
+          buffer[bufPos++] = c;
+          buffer[bufPos] = '\0';
+        }
+      }
+    }
+
+    char *next() {  // volgend argument, of NULL als er geen meer is
+      return strtok_r(NULL, " ", &last);
+    }
+
+  private:
+    struct CommandInfo {
+      char command[SERIALCOMMAND_MAXLENGTH + 1];
+      void (*function)();
+    };
+    Stream &port;
+    CommandInfo commandList[SERIALCOMMAND_MAXCMDS];
+    uint8_t commandCount;
+    void (*defaultHandler)(const char *);
+    char buffer[SERIALCOMMAND_BUFFER + 1];
+    uint8_t bufPos;
+    char *last;
+
+    void processBuffer() {
+      char *command = strtok_r(buffer, " ", &last);
+      if (command == NULL) return;
+      for (uint8_t i = 0; i < commandCount; i++) {
+        if (strcmp(command, commandList[i].command) == 0) {
+          commandList[i].function();
+          return;
+        }
+      }
+      if (defaultHandler != NULL) defaultHandler(command);
+    }
+};
+
 
 const long BAUDRATE = 9600;            // standaard HC-06
 const uint8_t BUTTON_PIN = 2;          // D2 = INT0
